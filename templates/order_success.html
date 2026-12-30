@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import icon, status_pill %}
+
+{% block title %}Request Received — {{ order.reference }}{% endblock %}
+{% block body_page %}order-success{% endblock %}
+
+{% block content %}
+<div class="success-page">
+  <div class="container">
+    <div class="success-hero">
+      <div class="success-check" aria-hidden="true">{{ icon('check') }}</div>
+      <p class="eyebrow">Order request received</p>
+      <h1 class="success-title">Thank you, {{ order.customer_name.split()[0] }}!</h1>
+      <p class="success-lede">We’ve saved your order request. Tap the green button below to send it 
+        straight to our WhatsApp so we can confirm availability and delivery right away.</p>
+
+      <div class="ref-box">
+        <span class="ref-box__label">Your reference number</span>
+        <span class="ref-box__code" id="order-ref-code">{{ order.reference }}</span>
+        <button type="button" class="btn btn-outline btn-sm" data-copy="{{ order.reference }}" data-copy-label="Copy reference">{{ icon('copy', 'icon icon-sm') }} <span>Copy reference</span></button>
+      </div>
+      <p class="success-saved-note">Keep this reference to <a href="{{ url_for('track', ref=order.reference) }}">track your request status</a> at any time.</p>
+    </div>
+
+    <div class="success-grid">
+      <div class="summary-card">
+        <div class="summary-card__head">
+          <h2>Request summary</h2>
+          {{ status_pill(order.status) }}
+        </div>
+        <ul class="order-item-list">
+          {% for item in order['items'] %}
+          <li class="order-item-row">
+            <img src="{{ item.image or '/static/images/placeholder.svg' }}" alt="{{ item.product_name }}" width="64" height="80">
+            <div class="order-item-row__info">
+              <strong>{{ item.product_name }}</strong>
+              {% if item.size or item.colour %}
+              <span class="order-item-meta">{{ [item.size, item.colour]|select|join(' · ') }}</span>
+              {% endif %}
+              <span class="order-item-meta">{{ item.quantity }} × {{ item.unit_price|ghs }}</span>
+            </div>
+            <span class="order-item-line-total">{{ (item.quantity * item.unit_price)|ghs }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        <dl class="summary-totals">
+          <div><dt>Estimated items total</dt><dd>{{ order.subtotal|ghs }}</dd></div>
+          <div>
+            <dt>Delivery fee</dt>
+            <dd>{% if order.delivery_fee %}{{ order.delivery_fee|ghs }}{% else %}Confirmed on WhatsApp{% endif %}</dd>
+          </div>
+          <div class="summary-totals__grand">
+            <dt>Estimated total{% if order.delivery_fee %} (incl. delivery){% endif %}</dt>
+            <dd>{{ (order.grand_total if order.delivery_fee else order.subtotal)|ghs }}</dd>
+          </div>
+        </dl>
+        <div class="delivery-detail-box">
+          <p><strong>Deliver to:</strong> {{ order.delivery_location }}</p>
+          {% if order.notes %}<p class="mt-sm"><strong>Your notes:</strong> {{ order.notes }}</p>{% endif %}
+          <p class="delivery-detail-muted">Submitted {{ order.created_at|format_dt(True) }}</p>
+        </div>
+      </div>
+
+      <div class="next-steps-card">
+        <h2 class="next-steps-card__title">What happens next?</h2>
+        <ol class="next-steps-list">
+          <li><strong>Message us on WhatsApp</strong><span>We’ve pre-filled your reference and items just press send in WhatsApp.</span></li>
+          <li><strong>We confirm stock &amp; delivery fee</strong><span>We check every item and send you a clear total with 
+            delivery included.</span></li>
+          <li><strong>Confirm payment &amp; relax</strong><span>Once you confirm on WhatsApp and complete payment 
+            directly with us, we dispatch your pieces.</span></li>
+        </ol>
+        <a href="{{ whatsapp_order_url }}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-lg btn-block" id="whatsapp-order-btn">
+          {{ icon('whatsapp', 'icon icon-sm') }} Send order on WhatsApp
+        </a>
+        <button type="button" class="btn btn-outline btn-block mt-sm" data-copy-text="{{ order_summary_text|e }}" data-copy-label="Copy summary">
+          {{ icon('copy', 'icon icon-sm') }} <span>Copy order summary</span>
+        </button>
+        <a href="{{ url_for('track', ref=order.reference) }}" class="btn btn-text btn-block mt-xs">Track this request</a>
+        <a href="{{ url_for('shop') }}" class="btn-link-arrow success-continue-link">Continue browsing pieces {{ icon('arrow-right', 'icon icon-sm') }}</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

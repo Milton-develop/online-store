@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import icon, product_card %}
+
+{% block title %}{{ selected_category if selected_category else ('New Arrivals' if sort == 'newest' else 'Shop All') }}{% endblock %}
+{% block meta_description %}Browse AMARA Studio's curated collection of dresses, sets, bags, shoes 
+and accessories in Accra. Filter by category, search and sort by price or newest arrivals.{% endblock %}
+{% block body_page %}shop{% endblock %}
+
+{% block content %}
+<div class="page-head page-head--shop">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="{{ url_for('index') }}">Home</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Shop</span>
+    </nav>
+    <div class="shop-title-row">
+      <div>
+        <h1 class="page-title">{{ selected_category if selected_category else ('New arrivals' if sort == 'newest' else 'The full collection') }}</h1>
+        <p class="page-subtitle">Hand-picked pieces in stock or available to source. Prices in Ghana cedis (GH₵).</p>
+      </div>
+    </div>
+
+    <div class="category-pills" role="list" aria-label="Filter by category">
+      <a href="{{ url_for('shop', q=q or None, sort=sort if sort != 'featured' else None, in_stock='1' if in_stock else None) }}"
+         class="category-pill {{ 'is-active' if not selected_category else '' }}"
+         {% if not selected_category %}aria-current="true"{% endif %}>
+        All <span class="category-pill__count">{{ total_all }}</span>
+      </a>
+      {% for cat in categories %}
+      <a href="{{ url_for('shop', category=cat, q=q or None, sort=sort if sort != 'featured' else None, in_stock='1' if in_stock else None) }}"
+         class="category-pill {{ 'is-active' if selected_category == cat else '' }}"
+         {% if selected_category == cat %}aria-current="true"{% endif %}>
+        {{ cat }} <span class="category-pill__count">{{ cat_counts.get(cat, 0) }}</span>
+      </a>
+      {% endfor %}
+    </div>
+
+    <form method="get" action="{{ url_for('shop') }}" class="shop-toolbar" id="shop-filter-form" role="search">
+      {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+      <div class="shop-search">
+        <label for="search-input" class="sr-only">Search products by name</label>
+        <span class="shop-search__icon">{{ icon('search', 'icon icon-sm') }}</span>
+        <input type="search" id="search-input" name="q" value="{{ q }}" placeholder="Search by product name — e.g. satin, heels, bag…" maxlength="80" autocomplete="off">
+        <button type="submit" class="shop-search__btn">Search</button>
+      </div>
+      <div class="shop-toolbar__right">
+        <label class="checkbox-inline" for="in-stock-toggle">
+          <input type="checkbox" id="in-stock-toggle" name="in_stock" value="1" {% if in_stock %}checked{% endif %} data-autosubmit>
+          <span>In stock only</span>
+        </label>
+        <div class="sort-field">
+          <label for="sort-select">Sort by</label>
+          <select id="sort-select" name="sort" data-autosubmit>
+            <option value="featured" {% if sort == 'featured' %}selected{% endif %}>Featured</option>
+            <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest arrivals</option>
+            <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+            <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+          </select>
+        </div>
+        <noscript><button type="submit" class="btn btn-outline btn-sm">Apply</button></noscript>
+      </div>
+    </form>
+
+    <div class="shop-results-meta">
+      <p>
+        {% if total == 0 %}No pieces found{% else %}Showing <strong>{{ products|length }}</strong> of <strong>{{ total }}</strong> {{ 'piece' if total == 1 else 'pieces' }}{% endif %}
+        {% if q %} for “<strong>{{ q }}</strong>”{% endif %}
+        {% if selected_category %} in <strong>{{ selected_category }}</strong>{% endif %}
+      </p>
+      {% if q or selected_category or in_stock or sort != 'featured' %}
+      <a href="{{ url_for('shop') }}" class="text-link text-link--muted">Clear all filters {{ icon('close', 'icon icon-xs') }}</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<section class="container shop-body" id="catalogue">
+  {% if products %}
+  <div class="product-grid product-grid--catalogue">
+    {% for product in products %}
+      {{ product_card(product, eager=(loop.index <= 4)) }}
+    {% endfor %}
+  </div>
+
+  {% if pages > 1 %}
+  <nav class="pagination" aria-label="Catalogue pages">
+    {% if page > 1 %}
+    <a href="{{ url_for('shop', q=q or None, category=selected_category or None, sort=sort if sort != 'featured' else None, in_stock='1' if in_stock else None, page=None if page - 1 == 1 else page - 1) }}" class="pagination__btn" rel="prev">
+      {{ icon('chevron-left', 'icon icon-sm') }} Previous
+    </a>
+    {% else %}
+    <span class="pagination__btn is-disabled" aria-disabled="true">{{ icon('chevron-left', 'icon icon-sm') }} Previous</span>
+    {% endif %}
+
+    <div class="pagination__pages">
+      {% for p in range(1, pages + 1) %}
+        {% if p == page %}
+        <span class="pagination__page is-active" aria-current="page">{{ p }}</span>
+        {% else %}
+        <a href="{{ url_for('shop', q=q or None, category=selected_category or None, sort=sort if sort != 'featured' else None, in_stock='1' if in_stock else None, page=None if p == 1 else p) }}" class="pagination__page">{{ p }}</a>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    {% if page < pages %}
+    <a href="{{ url_for('shop', q=q or None, category=selected_category or None, sort=sort if sort != 'featured' else None, in_stock='1' if in_stock else None, page=page + 1) }}" class="pagination__btn" rel="next">
+      Next {{ icon('chevron-right', 'icon icon-sm') }}
+    </a>
+    {% else %}
+    <span class="pagination__btn is-disabled" aria-disabled="true">Next {{ icon('chevron-right', 'icon icon-sm') }}</span>
+    {% endif %}
+  </nav>
+  {% endif %}
+
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-state__icon">{{ icon('search') }}</div>
+    <h2 class="empty-state__title">Nothing matched your search</h2>
+    <p class="empty-state__text">Try a broader keyword, browse another category — or send us a link to the exact item and we’ll source it for you.</p>
+    <div class="empty-state__actions">
+      <a href="{{ url_for('shop') }}" class="btn btn-primary">Clear filters</a>
+      <a href="{{ url_for('custom_request') }}" class="btn btn-outline">Request a custom item</a>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="shop-sourcing-strip">
+    <div>
+      <p class="eyebrow">Looking for something specific?</p>
+      <h2 class="shop-sourcing-strip__title">If it’s on SHEIN, chances are we can source it.</h2>
+    </div>
+    <a href="{{ url_for('custom_request') }}" class="btn btn-primary">Start a custom request {{ icon('arrow-right', 'icon icon-sm') }}</a>
+  </div>
+</section>
+{% endblock %}

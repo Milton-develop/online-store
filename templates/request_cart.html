@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import icon %}
+
+{% block title %}Your Request List{% endblock %}
+{% block body_page %}cart{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="{{ url_for('index') }}">Home</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Request list</span>
+    </nav>
+    <h1 class="page-title">Your request list</h1>
+    <p class="page-subtitle">Review what you’d like to order. Submitting this list sends an order request
+       <strong>not a confirmed purchase</strong>.</p>
+  </div>
+</div>
+
+<div class="container cart-page-wrap">
+  <noscript>
+    <div class="notice-box notice-box--warning">Your request list is stored in your browser and requires JavaScript 
+      to display. Please enable JavaScript to use the request list.</div>
+  </noscript>
+
+  <div class="cart-page" id="cart-page">
+    <div class="cart-page__main">
+      <div id="cart-page-items" aria-live="polite">
+        <p class="loading-note">Loading your request list…</p>
+      </div>
+      <div class="cart-page__below">
+        <a href="{{ url_for('shop') }}" class="btn-link-arrow">{{ icon('arrow-left', 'icon icon-sm') }} Continue browsing</a>
+        <button type="button" class="text-link text-link--danger" id="clear-cart-btn" hidden>Clear request list</button>
+      </div>
+    </div>
+
+    <aside class="cart-summary-col" aria-label="Order request summary">
+      <div id="cart-page-summary" class="summary-card">
+        <!-- Populated by main.js -->
+      </div>
+      <div class="summary-reassurance">
+        <div>{{ icon('shield', 'icon icon-sm') }} <span>No online payment confirm on WhatsApp first</span></div>
+        <div>{{ icon('truck', 'icon icon-sm') }} <span>Accra dispatch &amp; nationwide delivery</span></div>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

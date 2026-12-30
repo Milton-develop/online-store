@@ -1,0 +1,119 @@
+{% extends 'admin/base_admin.html' %}
+{% from 'macros.html' import icon, status_pill %}
+
+{% block admin_page_title %}Order requests{% endblock %}
+{% block admin_title %}Order requests{% endblock %}
+{% block topbar_actions %}{% endblock %}
+
+{% block admin_content %}
+<details class="status-guide admin-card">
+  <summary class="status-guide__summary">
+    <span>{{ icon('sparkle', 'icon icon-sm') }} What do the order statuses mean? <small>(Click to view a quick guide)</small></span>
+    {{ icon('chevron-down', 'icon icon-sm') }}
+  </summary>
+  <div class="status-guide__grid">
+    <div><strong>New</strong><span>Just submitted by the customer needs your review.</span></div>
+    <div><strong>Reviewed</strong><span>You have looked over the items and are checking stock.</span></div>
+    <div><strong>Quoted</strong><span>You have sent your price and delivery fee on WhatsApp.</span></div>
+    <div><strong>Accepted</strong><span>Customer agreed to the quote arrange payment next.</span></div>
+    <div><strong>Ordered</strong><span>You have placed the order with your supplier.</span></div>
+    <div><strong>Completed</strong><span>Delivered to the customer and fully paid.</span></div>
+    <div><strong>Cancelled</strong><span>Customer cancelled or did not proceed.</span></div>
+  </div>
+</details>
+
+<div class="filter-tabs" role="navigation" aria-label="Filter by order status">
+  <a href="{{ url_for('admin_orders', q=q or None) }}" class="filter-tab {{ 'is-active' if status == 'all' else '' }}">All <span>{{ total_count }}</span></a>
+  <a href="{{ url_for('admin_orders', status='pending', q=q or None) }}" class="filter-tab {{ 'is-active' if status == 'pending' else '' }}">Pending <span>{{ pending_count }}</span></a>
+  {% for st in order_statuses %}
+  <a href="{{ url_for('admin_orders', status=st, q=q or None) }}" class="filter-tab {{ 'is-active' if status == st else '' }}">
+    {{ st }} <span>{{ status_counts.get(st, 0) }}</span>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="admin-card filter-card">
+  <form method="get" action="{{ url_for('admin_orders') }}" class="admin-filter-form admin-filter-form--single">
+    {% if status != 'all' %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    <div class="field field--compact admin-search-field">
+      <label for="order-search-q" class="sr-only">Search order requests</label>
+      <input type="search" id="order-search-q" name="q" value="{{ q }}" placeholder="Search by reference, customer name, phone or location…" maxlength="80">
+    </div>
+    <div class="admin-filter-actions">
+      <button type="submit" class="btn btn-primary btn-sm">Search</button>
+      {% if q or status != 'all' %}
+      <a href="{{ url_for('admin_orders') }}" class="btn btn-outline btn-sm">Reset</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<div class="admin-results-bar">
+  <p>Showing <strong>{{ orders|length }}</strong> {{ 'request' if orders|length == 1 else 'requests' }}{% if status != 'all' %} · Filter: <strong>{{ 'Pending (reviewed/quoted/accepted)' if status == 'pending' else status }}</strong>{% endif %}</p>
+</div>
+
+<div class="admin-card">
+  {% if orders %}
+  <div class="table-wrap">
+    <table class="admin-table responsive-table orders-table">
+      <thead>
+        <tr>
+          <th>Reference</th>
+          <th>Customer</th>
+          <th>Items</th>
+          <th>Total</th>
+          <th>Status</th>
+          <th class="ta-right">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in orders %}
+        <tr>
+          <td data-label="Reference">
+            <a href="{{ url_for('admin_order_detail', order_id=o.id) }}" class="table-primary-link">{{ o.reference }}</a>
+            <span class="table-subtext">{{ o.created_at|format_dt(True) }}</span>
+          </td>
+          <td data-label="Customer">
+            <span class="customer-cell-name">{{ o.customer_name }} {% if o.is_demo %}<span class="sample-tag">Sample</span>{% endif %}</span>
+            <span class="table-subtext">{{ o.customer_phone }}</span>
+            <span class="table-subtext cell-ellipsis">{{ o.delivery_location }}</span>
+          </td>
+          <td data-label="Items">
+            {{ o.item_count }} {{ 'item' if o.item_count == 1 else 'items' }}
+            <span class="table-subtext">{{ o['items']|map(attribute='product_name')|join(', ')|truncate(42) }}</span>
+          </td>
+          <td data-label="Total">
+            <strong>{{ (o.grand_total if o.delivery_fee else o.subtotal)|ghs }}</strong>
+            <span class="table-subtext">{{ 'incl. delivery' if o.delivery_fee else '+ delivery TBC' }}</span>
+          </td>
+          <td data-label="Status">
+            <form method="post" action="{{ url_for('admin_order_status', order_id=o.id) }}" class="inline-status-form" data-status-form>
+              <label class="sr-only" for="status-{{ o.id }}">Status for {{ o.reference }}</label>
+              <select name="status" id="status-{{ o.id }}" class="status-select status-select--{{ o.status|lower|replace(' ', '-') }}" data-status-select>
+                {% for st in order_statuses %}
+                <option value="{{ st }}" {% if o.status == st %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-outline btn-xs status-save-btn">Save</button>
+            </form>
+          </td>
+          <td data-label="Action" class="ta-right">
+            <a href="{{ url_for('admin_order_detail', order_id=o.id) }}" class="btn btn-outline btn-xs">View details {{ icon('chevron-right', 'icon icon-xs') }}</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state empty-state--admin">
+    <div class="empty-state__icon">{{ icon('bag') }}</div>
+    <h2 class="empty-state__title">No requests in this view</h2>
+    <p class="empty-state__text">Try another status filter or clear your search to see all incoming requests.</p>
+    <div class="empty-state__actions">
+      <a href="{{ url_for('admin_orders') }}" class="btn btn-primary">View all requests</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

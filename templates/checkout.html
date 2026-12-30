@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import icon %}
+
+{% block title %}Submit Order Request{% endblock %}
+{% block body_page %}checkout{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="{{ url_for('index') }}">Home</a>
+      <span aria-hidden="true">/</span>
+      <a href="{{ url_for('request_cart') }}">Request list</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Submit request</span>
+    </nav>
+    <h1 class="page-title">Submit your order request</h1>
+    <p class="page-subtitle">Tell us where to reach you and where your pieces are going. 
+      We’ll confirm everything personally on WhatsApp.</p>
+  </div>
+</div>
+
+<div class="container checkout-wrap">
+  {% if errors %}
+  <div class="form-errors" role="alert" tabindex="-1" id="form-error-summary">
+    <div class="form-errors__head">{{ icon('alert', 'icon icon-sm') }} <strong>Please review the following before submitting:</strong></div>
+    <ul>
+      {% for err in errors %}<li>{{ err }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <div id="checkout-empty-notice" class="notice-box notice-box--info" hidden>
+    <p><strong>Your request list is empty.</strong> Add at least one piece to your request list before submitting an order request.</p>
+    <div class="notice-box__actions">
+      <a href="{{ url_for('shop') }}" class="btn btn-primary btn-sm">Browse the shop</a>
+      <a href="{{ url_for('custom_request') }}" class="btn btn-outline btn-sm">Request a custom item</a>
+    </div>
+  </div>
+
+  <div class="checkout-grid">
+    <form method="post" action="{{ url_for('submit_order') }}" class="checkout-form" id="checkout-form">
+      <input type="hidden" name="cart_data" id="cart-data-input" value="{{ initial_cart_json|default('[]')|e }}">
+
+      <div id="checkout-fields" class="form-card">
+        <div class="form-card__head">
+          <span class="step-tag">Step 1 of 1</span>
+          <h2>Contact &amp; delivery details</h2>
+          <p>Required fields are marked with <span class="req-star" aria-hidden="true">*</span></p>
+        </div>
+
+        <div class="field">
+          <label for="customer_name">Full name <span class="req-star" aria-hidden="true">*</span></label>
+          <input type="text" id="customer_name" name="customer_name" required minlength="2" maxlength="100" autocomplete="name" placeholder="e.g. Ama Serwaa" value="{{ form_data.customer_name }}">
+        </div>
+
+        <div class="field">
+          <label for="customer_phone">WhatsApp / phone number <span class="req-star" aria-hidden="true">*</span></label>
+          <input type="tel" id="customer_phone" name="customer_phone" required pattern="[+0-9 ]{9,20}" maxlength="20" autocomplete="tel" placeholder="e.g. 055 123 4567" value="{{ form_data.customer_phone }}">
+          <p class="field-hint">We’ll send your availability check and quote to this WhatsApp number.</p>
+        </div>
+
+        <div class="field">
+          <label for="delivery_location">Delivery location <span class="req-star" aria-hidden="true">*</span></label>
+          <input type="text" id="delivery_location" name="delivery_location" required minlength="3" maxlength="200" autocomplete="street-address" placeholder="Area, landmark and city — e.g. East Legon, near A&amp;C Mall, Accra" value="{{ form_data.delivery_location }}">
+          <p class="field-hint">Include a clear landmark so our dispatch rider or courier can find you easily.</p>
+        </div>
+
+        <div class="field">
+          <label for="notes">Additional instructions <span class="optional-tag">(optional)</span></label>
+          <textarea id="notes" name="notes" rows="4" maxlength="1000" placeholder="Preferred delivery time, sizing questions, packaging requests…">{{ form_data.notes }}</textarea>
+        </div>
+
+        <div class="request-disclaimer">
+          {{ icon('shield', 'icon icon-sm') }}
+          <div>
+            <strong>This is an order request, not a confirmed purchase.</strong>
+            <p>Submitting does not charge you anything or confirm stock automatically. 
+              We’ll contact you on WhatsApp to confirm availability, delivery fees and 
+              payment method before anything is dispatched.</p>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg btn-block" id="submit-order-btn">
+          Submit order request {{ icon('arrow-right', 'icon icon-sm') }}
+        </button>
+      </div>
+      <noscript>
+        <p class="notice-box notice-box--warning">JavaScript is required to attach your browser-saved request list to your order.</p>
+      </noscript>
+    </form>
+
+    <aside class="checkout-summary-col" aria-label="Selected products">
+      <div class="summary-card summary-card--checkout">
+        <div class="summary-card__head">
+          <h2>Your selected items</h2>
+          <a href="{{ url_for('request_cart') }}" class="text-link text-link--sm">Edit list</a>
+        </div>
+        <div id="checkout-summary-body">
+          <p class="loading-note">Loading your items…</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

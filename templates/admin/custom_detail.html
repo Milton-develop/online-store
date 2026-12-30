@@ -1,0 +1,129 @@
+{% extends 'admin/base_admin.html' %}
+{% from 'macros.html' import icon, status_pill %}
+
+{% block admin_page_title %}{{ req.reference }}{% endblock %}
+{% block admin_title %}Custom request{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('admin_custom_requests') }}" class="btn btn-outline btn-sm">All custom requests</a>
+{% endblock %}
+
+{% block admin_content %}
+<div class="form-page-breadcrumb">
+  <a href="{{ url_for('admin_custom_requests') }}" class="text-link text-link--sm">{{ icon('arrow-left', 'icon icon-xs') }} Back to 
+    custom requests</a>
+</div>
+
+<div class="detail-head-card admin-card">
+  <div class="detail-head-card__left">
+    <div class="detail-ref-row">
+      <h2 class="detail-ref">{{ req.reference }}</h2>
+      {{ status_pill(req.status) }}
+      {% if req.is_demo %}<span class="sample-tag">Sample</span>{% endif %}
+    </div>
+    <p class="admin-card__sub">Submitted {{ req.created_at|format_dt(True) }} · Last updated {{ req.updated_at|format_dt(True) }}</p>
+  </div>
+  <button type="button" class="btn btn-outline btn-sm" data-copy="{{ req.reference }}" data-copy-label="Copy reference">{{ icon('copy', 'icon icon-xs') }} <span>Copy reference</span></button>
+</div>
+
+<div class="admin-detail-grid">
+  <div class="admin-detail-main">
+    <section class="admin-card">
+      <div class="admin-card__head">
+        <h2 class="admin-card__title">Customer’s reference image &amp; link</h2>
+      </div>
+      <div class="admin-card__body">
+        <div class="custom-evidence-grid">
+          <div class="custom-evidence-media">
+            {% if req.image %}
+            <a href="{{ req.image }}" target="_blank" rel="noopener" class="custom-evidence-link">
+              <img src="{{ req.image }}" alt="Customer uploaded screenshot for {{ req.reference }}" class="custom-evidence-img">
+            </a>
+            <p class="field-hint mt-sm">Tap image to view full size in a new tab.</p>
+            {% else %}
+            <div class="custom-evidence-empty">
+              {{ icon('eye') }}
+              <p>No screenshot uploaded</p>
+              <span>{% if req.product_url %}See the link provided by the customer{% else %}Customer referred to 
+                an external chat/screenshot{% endif %}</span>
+            </div>
+            {% endif %}
+          </div>
+          <div class="custom-evidence-side">
+            <h3 class="side-info-card__small-title">Product link</h3>
+            {% if req.product_url %}
+            <p class="link-box"><a href="{{ req.product_url }}" target="_blank" rel="noopener noreferrer" class="break-all text-link">{{ req.product_url }}</a></p>
+            <div class="link-action-btns">
+              <a href="{{ req.product_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">Open product link {{ icon('arrow-up-right', 'icon icon-xs') }}</a>
+              <button type="button" class="btn btn-outline btn-sm" data-copy="{{ req.product_url }}" data-copy-label="Copy link">{{ icon('copy', 'icon icon-xs') }} <span>Copy link</span></button>
+            </div>
+            {% else %}
+            <p class="muted-sm">The customer did not paste a link. Check their instructions or 
+              message them on WhatsApp for the link.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-card__head">
+        <h2 class="admin-card__title">Customer requirements</h2>
+      </div>
+      <div class="admin-card__body">
+        <div class="spec-grid">
+          <div class="spec-box"><span>Desired size</span><strong>{{ req.size or 'Not specified' }}</strong></div>
+          <div class="spec-box"><span>Desired colour</span><strong>{{ req.colour or 'Not specified' }}</strong></div>
+          <div class="spec-box"><span>Quantity</span><strong>{{ req.quantity }}</strong></div>
+          <div class="spec-box"><span>Quoted price</span><strong>{{ req.quoted_price|ghs if req.quoted_price is not none else 'Not quoted yet' }}</strong></div>
+        </div>
+        <div class="detail-field-row mt-md">
+          <span class="detail-field-label">Additional instructions from customer</span>
+          <p class="detail-field-value">{{ req.notes or 'No extra instructions provided.' }}</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="admin-detail-side">
+    <section class="admin-card">
+      <div class="admin-card__head">
+        <h2 class="admin-card__title">Customer</h2>
+      </div>
+      <div class="admin-card__body">
+        <p class="customer-detail-name">{{ req.customer_name }}</p>
+        <p class="customer-detail-phone">{{ req.customer_phone }}</p>
+        <a href="{{ seller_wa }}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-block" id="custom-seller-wa-btn">
+          {{ icon('whatsapp', 'icon icon-sm') }} WhatsApp customer
+        </a>
+        <p class="field-hint mt-sm">Opens WhatsApp with a message matching status <strong>{{ req.status }}</strong>{% if req.quoted_price is not none and req.quoted_price > 0 %} and your {{ req.quoted_price|ghs }} quote{% endif %}.</p>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-card__head">
+        <h2 class="admin-card__title">Update request</h2>
+      </div>
+      <form method="post" action="{{ url_for('admin_custom_status', req_id=req.id) }}" class="admin-card__body admin-card__body--tight">
+        <div class="field">
+          <label for="c-detail-status">Request status</label>
+          <select name="status" id="c-detail-status">
+            {% for st in custom_statuses %}
+            <option value="{{ st }}" {% if req.status == st %}selected{% endif %}>{{ st }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="quoted_price">Your quoted price (GH₵) <span class="optional-tag">(optional)</span></label>
+          <input type="number" id="quoted_price" name="quoted_price" min="0" step="0.01" value="{{ '%g'|format(req.quoted_price) if req.quoted_price is not none else '' }}" placeholder="e.g. 285">
+          <p class="field-hint">Saved in your records and included when you message on WhatsApp.</p>
+        </div>
+        <div class="field">
+          <label for="seller_notes">Internal notes <span class="optional-tag">(private)</span></label>
+          <textarea id="seller_notes" name="seller_notes" rows="4" maxlength="1500" placeholder="Supplier notes, landed cost, customer preferences…">{{ req.seller_notes }}</textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Save changes</button>
+      </form>
+    </section>
+  </aside>
+</div>
+{% endblock %}

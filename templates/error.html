@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import icon %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="error-page">
+  <div class="container container--narrow">
+    <p class="eyebrow">Error {{ code }}</p>
+    <h1 class="page-title">{{ title }}</h1>
+    <p class="page-subtitle">{{ message }}</p>
+    <div class="empty-state__actions">
+      {% if code == 404 and request.path.startswith('/order') %}
+        <a href="{{ url_for('track') }}" class="btn btn-primary">Track a request</a>
+      {% elif is_admin_error|default(false) %}
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-primary">Back to dashboard</a>
+      {% else %}
+        <a href="{{ url_for('index') }}" class="btn btn-primary">Back to homepage</a>
+      {% endif %}
+      <a href="{{ url_for('shop') }}" class="btn btn-outline">Browse the shop</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

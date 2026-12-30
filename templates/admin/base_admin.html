@@ -1,0 +1,142 @@
+{% from 'macros.html' import icon %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block admin_page_title %}Seller Dashboard{% endblock %} | {{ brand_name }} Studio Admin</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body class="admin-body">
+  <a class="skip-link" href="#admin-main-content">Skip to dashboard content</a>
+
+  <div class="admin-shell">
+    <div class="admin-sidebar-overlay" id="admin-sidebar-overlay" hidden></div>
+
+    <aside class="admin-sidebar" id="admin-sidebar" aria-label="Seller dashboard navigation">
+      <div class="admin-sidebar__brand">
+        <a href="{{ url_for('admin_dashboard') }}" class="brand-wordmark brand-wordmark--admin">
+          <span class="brand-wordmark__name">{{ brand_name }}</span>
+          <span class="brand-wordmark__sub">{{ brand_subtitle }}</span>
+        </a>
+        <span class="admin-badge-tag">Seller Dashboard</span>
+        <button type="button" class="icon-btn admin-sidebar-close" data-close-admin-menu aria-label="Close menu">{{ icon('close') }}</button>
+      </div>
+
+      <nav class="admin-nav" aria-label="Dashboard sections">
+        <p class="admin-nav__label">Manage shop</p>
+        <a href="{{ url_for('admin_dashboard') }}" class="admin-nav__link {{ 'is-active' if request.path == '/admin' else '' }}">
+          {{ icon('grid', 'icon icon-sm') }} <span>Overview</span>
+        </a>
+        <a href="{{ url_for('admin_products') }}" class="admin-nav__link {{ 'is-active' if request.path.startswith('/admin/products') else '' }}">
+          {{ icon('box', 'icon icon-sm') }} <span>Products</span>
+        </a>
+        <a href="{{ url_for('admin_orders') }}" class="admin-nav__link {{ 'is-active' if request.path.startswith('/admin/orders') else '' }}">
+          {{ icon('bag', 'icon icon-sm') }} <span>Order requests</span>
+          {% if admin_new_orders %}<span class="nav-count-badge" aria-label="{{ admin_new_orders }} new requests">{{ admin_new_orders }}</span>{% endif %}
+        </a>
+        <a href="{{ url_for('admin_custom_requests') }}" class="admin-nav__link {{ 'is-active' if request.path.startswith('/admin/custom-requests') else '' }}">
+          {{ icon('link', 'icon icon-sm') }} <span>Custom requests</span>
+          {% if admin_new_custom %}<span class="nav-count-badge" aria-label="{{ admin_new_custom }} new custom requests">{{ admin_new_custom }}</span>{% endif %}
+        </a>
+
+        <p class="admin-nav__label admin-nav__label--spaced">Shortcuts</p>
+        <a href="{{ url_for('admin_product_new') }}" class="admin-nav__link {{ 'is-active' if request.path == '/admin/products/new' else '' }}">
+          {{ icon('plus', 'icon icon-sm') }} <span>Add new product</span>
+        </a>
+        <a href="{{ url_for('index') }}" target="_blank" rel="noopener" class="admin-nav__link">
+          {{ icon('external', 'icon icon-sm') }} <span>View storefront</span>
+        </a>
+      </nav>
+
+      <div class="admin-sidebar__footer">
+        <a href="{{ seller_wa_url }}" target="_blank" rel="noopener" class="admin-nav__link">
+          {{ icon('whatsapp', 'icon icon-sm') }} <span>Shop WhatsApp</span>
+        </a>
+        <button type="button" class="admin-nav__link admin-nav__btn" data-open-reset-modal>
+          {{ icon('refresh', 'icon icon-sm') }} <span>Reset demo data</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div class="admin-topbar__left">
+          <button type="button" class="icon-btn admin-menu-btn" id="admin-menu-btn" aria-label="Open dashboard menu" aria-controls="admin-sidebar" aria-expanded="false">
+            {{ icon('menu') }}
+          </button>
+          <div class="admin-topbar__titles">
+            <h1 class="admin-topbar__title">{% block admin_title %}Overview{% endblock %}</h1>
+          </div>
+        </div>
+        <div class="admin-topbar__right">
+          <a href="{{ url_for('index') }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm admin-storefront-btn">
+            View storefront {{ icon('arrow-up-right', 'icon icon-xs') }}
+          </a>
+          {% block topbar_actions %}
+          <a href="{{ url_for('admin_product_new') }}" class="btn btn-primary btn-sm">+ Add product</a>
+          {% endblock %}
+        </div>
+      </header>
+
+      <div class="demo-banner">
+        <div class="demo-banner__text">
+          {{ icon('alert', 'icon icon-sm') }}
+          <p><strong>Prototype demo mode:</strong> Pre-loaded records are labelled <span class="sample-tag-inline">Sample</span>. Anything you submit or change is saved on this device — no real payments are processed.</p>
+        </div>
+        <button type="button" class="demo-banner__btn" data-open-reset-modal>{{ icon('refresh', 'icon icon-xs') }} Reset demo</button>
+      </div>
+
+      <main class="admin-content" id="admin-main-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="admin-flash-stack" aria-live="polite">
+          {% for category, message in messages %}
+          <div class="flash flash--{{ category }} admin-flash" role="{{ 'alert' if category == 'error' else 'status' }}">
+            <span class="flash__icon">{{ icon('alert' if category == 'error' else 'check', 'icon icon-sm') }}</span>
+            <p>{{ message }}</p>
+            <button type="button" class="flash__close" data-flash-close aria-label="Dismiss notification">{{ icon('close', 'icon icon-sm') }}</button>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        {% block admin_content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- Reset demo data modal -->
+  <div class="modal" id="reset-demo-modal" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title" aria-hidden="true" hidden>
+    <div class="modal__backdrop" data-close-modal></div>
+    <div class="modal__panel modal__panel--sm" tabindex="-1">
+      <div class="modal__header">
+        <h2 id="reset-modal-title">Reset demonstration data?</h2>
+        <button type="button" class="icon-btn" data-close-modal aria-label="Close dialog">{{ icon('close') }}</button>
+      </div>
+      <div class="modal__body">
+        <p class="modal__intro">This restores all original sample products, order requests and custom requests, 
+          and removes any products or requests you added during this session. This cannot be undone.</p>
+        <form method="post" action="{{ url_for('admin_reset_demo') }}" class="modal__actions">
+          <button type="button" class="btn btn-outline" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-danger">Yes, reset demo data</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  {% block admin_modals %}{% endblock %}
+
+  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/admin.js') }}" defer></script>
+</body>
+</html>

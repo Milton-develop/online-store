@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import icon %}
+
+{% block title %}Custom Request Received — {{ req.reference }}{% endblock %}
+{% block body_page %}custom-success{% endblock %}
+
+{% block content %}
+<div class="success-page">
+  <div class="container">
+    <div class="success-hero">
+      <div class="success-check" aria-hidden="true">{{ icon('check') }}</div>
+      <p class="eyebrow">Custom request received</p>
+      <h1 class="success-title">We’ll find it for you, {{ req.customer_name.split()[0] }}.</h1>
+      <p class="success-lede">Your custom sourcing request has been saved. Send it straight to our WhatsApp below so we can start checking suppliers and pricing for you.</p>
+
+      <div class="ref-box">
+        <span class="ref-box__label">Your custom request reference</span>
+        <span class="ref-box__code">{{ req.reference }}</span>
+        <button type="button" class="btn btn-outline btn-sm" data-copy="{{ req.reference }}" data-copy-label="Copy reference">{{ icon('copy', 'icon icon-sm') }} <span>Copy reference</span></button>
+      </div>
+      <p class="success-saved-note">Quote this reference when chatting with us on WhatsApp or social media.</p>
+    </div>
+
+    <div class="success-grid">
+      <div class="summary-card">
+        <div class="summary-card__head">
+          <h2>What you requested</h2>
+          <span class="status-pill status-pill-{{ req.status|lower }}">{{ req.status }}</span>
+        </div>
+
+        <div class="custom-summary-item">
+          {% if req.image %}
+          <a href="{{ req.image }}" target="_blank" rel="noopener" class="custom-summary-thumb-link">
+            <img src="{{ req.image }}" alt="Uploaded product screenshot" class="custom-summary-thumb">
+          </a>
+          {% endif %}
+          <div class="custom-summary-details">
+            <dl class="detail-dl">
+              {% if req.product_url %}
+              <div><dt>Product link</dt><dd><a href="{{ req.product_url }}" target="_blank" rel="noopener noreferrer" class="text-link break-all">{{ req.product_url }} {{ icon('arrow-up-right', 'icon icon-xs') }}</a></dd></div>
+              {% endif %}
+              {% if req.image %}<div><dt>Screenshot</dt><dd>Uploaded (tap thumbnail to view full size)</dd></div>{% endif %}
+              <div><dt>Desired size</dt><dd>{{ req.size or 'Not specified' }}</dd></div>
+              <div><dt>Desired colour</dt><dd>{{ req.colour or 'Not specified' }}</dd></div>
+              <div><dt>Quantity</dt><dd>{{ req.quantity }}</dd></div>
+              {% if req.notes %}<div><dt>Instructions</dt><dd>{{ req.notes }}</dd></div>{% endif %}
+            </dl>
+          </div>
+        </div>
+
+        <div class="delivery-detail-box">
+          <p><strong>Contact:</strong> {{ req.customer_name }} · {{ req.customer_phone }}</p>
+          <p class="delivery-detail-muted">Submitted {{ req.created_at|format_dt(True) }}</p>
+        </div>
+      </div>
+
+      <div class="next-steps-card">
+        <h2 class="next-steps-card__title">Next steps</h2>
+        <ol class="next-steps-list">
+          <li><strong>We find your item</strong><span>We check our suppliers for your exact link or screenshot.</span></li>
+          <li><strong>We send your quote on WhatsApp</strong><span>You’ll get the full item price, shipping and estimated delivery date.</span></li>
+          <li><strong>You decide</strong><span>Only if you love the quote do we confirm payment and place your order.</span></li>
+        </ol>
+        <a href="{{ whatsapp_custom_url }}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-lg btn-block" id="whatsapp-custom-btn">
+          {{ icon('whatsapp', 'icon icon-sm') }} Send reference on WhatsApp
+        </a>
+        <div class="success-side-links">
+          <a href="{{ url_for('shop') }}" class="btn btn-outline btn-block mt-sm">Browse our ready stock</a>
+          <a href="{{ url_for('index') }}" class="btn-link-arrow success-continue-link">Back to homepage {{ icon('arrow-right', 'icon icon-sm') }}</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

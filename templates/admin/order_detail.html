@@ -1,0 +1,124 @@
+{% extends 'admin/base_admin.html' %}
+{% from 'macros.html' import icon, status_pill %}
+
+{% block admin_page_title %}{{ order.reference }}{% endblock %}
+{% block admin_title %}Order request{% endblock %}
+{% block topbar_actions %}
+<a href="{{ url_for('admin_orders') }}" class="btn btn-outline btn-sm">All order requests</a>
+{% endblock %}
+
+{% block admin_content %}
+<div class="form-page-breadcrumb">
+  <a href="{{ url_for('admin_orders') }}" class="text-link text-link--sm">{{ icon('arrow-left', 'icon icon-xs') }} Back to order requests</a>
+</div>
+
+<div class="detail-head-card admin-card">
+  <div class="detail-head-card__left">
+    <div class="detail-ref-row">
+      <h2 class="detail-ref">{{ order.reference }}</h2>
+      {{ status_pill(order.status) }}
+      {% if order.is_demo %}<span class="sample-tag">Sample</span>{% endif %}
+    </div>
+    <p class="admin-card__sub">Submitted {{ order.created_at|format_dt(True) }} · Last updated {{ order.updated_at|format_dt(True) }}</p>
+  </div>
+  <button type="button" class="btn btn-outline btn-sm" data-copy="{{ order.reference }}" data-copy-label="Copy reference">{{ icon('copy', 'icon icon-xs') }} <span>Copy reference</span></button>
+</div>
+
+<div class="admin-detail-grid">
+  <div class="admin-detail-main">
+    <section class="admin-card">
+      <div class="admin-card__head">
+        <h2 class="admin-card__title">Selected products ({{ order.item_count }})</h2>
+      </div>
+      <ul class="admin-order-items">
+        {% for item in order['items'] %}
+        <li class="admin-order-item">
+          <img src="{{ item.image or '/static/images/placeholder.svg' }}" alt="{{ item.product_name }}" width="64" height="80">
+          <div class="admin-order-item__info">
+            <strong>{{ item.product_name }}</strong>
+            <div class="variant-chips">
+              {% if item.size %}<span class="variant-chip">Size: {{ item.size }}</span>{% endif %}
+              {% if item.colour %}<span class="variant-chip">Colour: {{ item.colour }}</span>{% endif %}
+            </div>
+            <span class="table-subtext">{{ item.quantity }} × {{ item.unit_price|ghs }}</span>
+            {% if item.product_id %}
+            <a href="{{ url_for('admin_product_edit', product_id=item.product_id) }}" class="text-link text-link--xs">Edit product listing</a>
+            {% endif %}
+          </div>
+          <div class="admin-order-item__total">
+            <strong>{{ (item.unit_price * item.quantity)|ghs }}</strong>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      <dl class="summary-totals summary-totals--admin">
+        <div><dt>Items subtotal</dt><dd>{{ order.subtotal|ghs }}</dd></div>
+        <div><dt>Delivery fee</dt><dd>{% if order.delivery_fee %}{{ order.delivery_fee|ghs }}{% else %}Not set yet{% endif %}</dd></div>
+        <div class="summary-totals__grand">
+          <dt>Order total{% if not order.delivery_fee %} (excl. delivery){% endif %}</dt>
+          <dd>{{ (order.grand_total if order.delivery_fee else order.subtotal)|ghs }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-card__head">
+        <h2 class="admin-card__title">Delivery &amp; customer notes</h2>
+      </div>
+      <div class="admin-card__body">
+        <div class="detail-field-row">
+          <span class="detail-field-label">Delivery location</span>
+          <p class="detail-field-value"><strong>{{ order.delivery_location }}</strong></p>
+        </div>
+        <div class="detail-field-row">
+          <span class="detail-field-label">Customer instructions</span>
+          <p class="detail-field-value">{{ order.notes or 'No special instructions provided.' }}</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="admin-detail-side">
+    <section class="admin-card">
+      <div class="admin-card__head">
+        <h2 class="admin-card__title">Customer</h2>
+      </div>
+      <div class="admin-card__body">
+        <p class="customer-detail-name">{{ order.customer_name }}</p>
+        <p class="customer-detail-phone">{{ order.customer_phone }}</p>
+        <a href="{{ seller_wa }}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-block" id="seller-whatsapp-btn">
+          {{ icon('whatsapp', 'icon icon-sm') }} WhatsApp customer
+        </a>
+        <p class="field-hint mt-sm">Opens WhatsApp with a ready-to-send update for <strong>{{ order.status }}</strong> and order total.</p>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-card__head">
+        <h2 class="admin-card__title">Update request</h2>
+      </div>
+      <form method="post" action="{{ url_for('admin_order_status', order_id=order.id) }}" class="admin-card__body admin-card__body--tight">
+        <div class="field">
+          <label for="detail-status">Request status</label>
+          <select name="status" id="detail-status">
+            {% for st in order_statuses %}
+            <option value="{{ st }}" {% if order.status == st %}selected{% endif %}>{{ st }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="delivery_fee">Delivery fee (GH₵)</label>
+          <input type="number" id="delivery_fee" name="delivery_fee" min="0" step="0.01" value="{{ '%g'|format(order.delivery_fee) if order.delivery_fee is not none else '' }}" placeholder="0">
+          <p class="field-hint">Enter dispatch/courier fee when quoting. Leave 0 if not confirmed yet.</p>
+        </div>
+        <div class="field">
+          <label for="seller_notes">Internal notes <span class="optional-tag">(private)</span></label>
+          <textarea id="seller_notes" name="seller_notes" rows="4" maxlength="1500" placeholder="e.g. Customer pays via MoMo after 6pm…">{{ order.seller_notes }}</textarea>
+          <p class="field-hint">Only you see these notes never shown to the customer.</p>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Save changes</button>
+      </form>
+    </section>
+  </aside>
+</div>
+{% endblock %}

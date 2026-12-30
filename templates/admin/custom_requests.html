@@ -1,0 +1,113 @@
+{% extends 'admin/base_admin.html' %}
+{% from 'macros.html' import icon %}
+
+{% block admin_page_title %}Custom requests{% endblock %}
+{% block admin_title %}Custom requests{% endblock %}
+{% block topbar_actions %}{% endblock %}
+
+{% block admin_content %}
+<div class="admin-page-intro">
+  <p class="admin-lede">Items customers spotted elsewhere (like SHEIN) and asked you to source for them. 
+    Review links/screenshots and send a quote on WhatsApp.</p>
+</div>
+
+<div class="filter-tabs" role="navigation" aria-label="Filter by custom request status">
+  <a href="{{ url_for('admin_custom_requests', q=q or None) }}" class="filter-tab {{ 'is-active' if status == 'all' else '' }}">All <span>{{ total_count }}</span></a>
+  {% for st in custom_statuses %}
+  <a href="{{ url_for('admin_custom_requests', status=st, q=q or None) }}" class="filter-tab {{ 'is-active' if status == st else '' }}">
+    {{ st }} <span>{{ status_counts.get(st, 0) }}</span>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="admin-card filter-card">
+  <form method="get" action="{{ url_for('admin_custom_requests') }}" class="admin-filter-form admin-filter-form--single">
+    {% if status != 'all' %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+    <div class="field field--compact admin-search-field">
+      <label for="custom-search-q" class="sr-only">Search custom requests</label>
+      <input type="search" id="custom-search-q" name="q" value="{{ q }}" placeholder="Search by customer, reference, colour or notes…" maxlength="80">
+    </div>
+    <div class="admin-filter-actions">
+      <button type="submit" class="btn btn-primary btn-sm">Search</button>
+      {% if q or status != 'all' %}<a href="{{ url_for('admin_custom_requests') }}" class="btn btn-outline btn-sm">Reset</a>{% endif %}
+    </div>
+  </form>
+</div>
+
+<div class="admin-card">
+  {% if reqs %}
+  <div class="table-wrap">
+    <table class="admin-table responsive-table">
+      <thead>
+        <tr>
+          <th>Request</th>
+          <th>Customer</th>
+          <th>Requirements</th>
+          <th>Quote</th>
+          <th>Status</th>
+          <th class="ta-right">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reqs %}
+        <tr>
+          <td data-label="Request">
+            <div class="table-product">
+              {% if r.image %}
+              <img src="{{ r.image }}" alt="" width="48" height="60">
+              {% else %}
+              <span class="table-thumb-placeholder">{{ icon('link', 'icon icon-sm') }}</span>
+              {% endif %}
+              <div>
+                <a href="{{ url_for('admin_custom_detail', req_id=r.id) }}" class="table-primary-link">{{ r.reference }}</a>
+                <div class="mini-tags">
+                  {% if r.image %}<span class="mini-tag">Photo</span>{% endif %}
+                  {% if r.product_url %}<span class="mini-tag mini-tag--warm">{{ r.product_url|domain_name }}</span>{% endif %}
+                  {% if r.is_demo %}<span class="sample-tag">Sample</span>{% endif %}
+                </div>
+              </div>
+            </div>
+          </td>
+          <td data-label="Customer">
+            <span class="customer-cell-name">{{ r.customer_name }}</span>
+            <span class="table-subtext">{{ r.customer_phone }}</span>
+            <span class="table-subtext">{{ r.created_at|format_dt }}</span>
+          </td>
+          <td data-label="Requirements" class="options-cell">
+            <span>{{ [r.size, r.colour]|select|join(' · ') or 'As shown' }} · Qty {{ r.quantity }}</span>
+            {% if r.notes %}<span class="table-subtext">{{ r.notes|truncate(50) }}</span>{% endif %}
+          </td>
+          <td data-label="Quote">
+            {% if r.quoted_price is not none %}<strong>{{ r.quoted_price|ghs }}</strong>{% else %}<span class="table-subtext">Not quoted</span>{% endif %}
+          </td>
+          <td data-label="Status">
+            <form method="post" action="{{ url_for('admin_custom_status', req_id=r.id) }}" class="inline-status-form" data-status-form>
+              <label class="sr-only" for="cstatus-{{ r.id }}">Status for {{ r.reference }}</label>
+              <select name="status" id="cstatus-{{ r.id }}" class="status-select" data-status-select>
+                {% for st in custom_statuses %}
+                <option value="{{ st }}" {% if r.status == st %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-outline btn-xs status-save-btn">Save</button>
+            </form>
+          </td>
+          <td data-label="Action" class="ta-right">
+            <a href="{{ url_for('admin_custom_detail', req_id=r.id) }}" class="btn btn-outline btn-xs">Review {{ icon('chevron-right', 'icon icon-xs') }}</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state empty-state--admin">
+    <div class="empty-state__icon">{{ icon('link') }}</div>
+    <h2 class="empty-state__title">No custom requests here</h2>
+    <p class="empty-state__text">Try a different status tab or clear your search.</p>
+    <div class="empty-state__actions">
+      <a href="{{ url_for('admin_custom_requests') }}" class="btn btn-primary">View all custom requests</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

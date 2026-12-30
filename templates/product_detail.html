@@ -1,0 +1,216 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import icon, product_card %}
+
+{% block title %}{{ product.name }}{% endblock %}
+{% block meta_description %}{{ product.name }} — {{ product.price|ghs }}. {{ product.description[:140] }}{% endblock %}
+{% block body_page %}product{% endblock %}
+
+{% block content %}
+<div class="container pdp-wrap">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('index') }}">Home</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('shop') }}">Shop</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('shop', category=product.category) }}">{{ product.category }}</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{{ product.name }}</span>
+  </nav>
+
+  <div class="pdp">
+    <div class="pdp-gallery">
+      <div class="pdp-gallery__main">
+        <img id="pdp-main-image" src="{{ product.images[0] if product.images else '/static/images/placeholder.svg' }}" alt="{{ product.name }} — image 1" width="1000" height="1250">
+        {% if product.availability == 'out_of_stock' %}
+        <span class="pdp-gallery__badge">Sold out</span>
+        {% elif product.is_new %}
+        <span class="pdp-gallery__badge pdp-gallery__badge--dark">New arrival</span>
+        {% endif %}
+      </div>
+      {% if product.images|length > 1 %}
+      <div class="pdp-gallery__thumbs" role="group" aria-label="Product images">
+        {% for img in product.images %}
+        <button type="button"
+                class="pdp-thumb {{ 'is-active' if loop.first else '' }}"
+                data-gallery-thumb
+                data-full="{{ img }}"
+                data-label="{{ product.name }} — image {{ loop.index }}"
+                aria-label="Show image {{ loop.index }} of {{ product.name }}"
+                aria-pressed="{{ 'true' if loop.first else 'false' }}">
+          <img src="{{ img }}" alt="" width="120" height="150" loading="lazy">
+        </button>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="pdp-info">
+      <div class="pdp-info__topline">
+        <a href="{{ url_for('shop', category=product.category) }}" class="pdp-cat-link">{{ product.category }}</a>
+        <span class="stock-badge stock-badge--{{ product.availability }}">
+          <span class="stock-dot"></span>
+          {% if product.availability == 'in_stock' %}In stock
+          {% elif product.availability == 'low_stock' %}Low stock
+          {% else %}Sold out{% endif %}
+        </span>
+      </div>
+
+      <h1 class="pdp-title">{{ product.name }}</h1>
+      <p class="pdp-price">{{ product.price|ghs }} <span class="pdp-price__currency">Ghana cedis (GH₵)</span></p>
+
+      <p class="pdp-desc">{{ product.description }}</p>
+
+      <div class="pdp-divider"></div>
+
+      {% if product.colours %}
+      <div class="option-group" id="colour-group">
+        <div class="option-group__head">
+          <span class="option-group__label">Colour: <strong id="selected-colour-label">{{ product.colours[0] }}</strong></span>
+        </div>
+        <div class="colour-options" role="group" aria-label="Choose a colour">
+          {% for c in product.colours %}
+          <button type="button" class="colour-chip {{ 'is-selected' if loop.first else '' }}" data-colour="{{ c }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">
+            <span class="colour-chip__dot" style="background: {{ c|colour_hex }};"></span>
+            <span>{{ c }}</span>
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if product.sizes %}
+      <div class="option-group" id="size-group">
+        <div class="option-group__head">
+          <span class="option-group__label">Select size</span>
+          <button type="button" class="text-link text-link--sm" data-open-size-guide>Size guide</button>
+        </div>
+        <div class="size-options" role="group" aria-label="Choose a size">
+          {% for s in product.sizes %}
+          <button type="button" class="size-chip" data-size="{{ s }}" aria-pressed="false">{{ s }}</button>
+          {% endfor %}
+        </div>
+        <p class="field-error" id="size-error" hidden>Please select a size to add this item.</p>
+      </div>
+      {% endif %}
+
+      {% if product.availability != 'out_of_stock' %}
+      <div class="pdp-buy-row">
+        <div class="qty-stepper" aria-label="Quantity selector">
+          <button type="button" data-qty-minus aria-label="Decrease quantity">{{ icon('minus', 'icon icon-sm') }}</button>
+          <input type="number" id="pdp-qty" value="1" min="1" max="20" aria-label="Quantity" inputmode="numeric">
+          <button type="button" data-qty-plus aria-label="Increase quantity">{{ icon('plus', 'icon icon-sm') }}</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-lg pdp-add-btn" id="add-to-request-btn">
+          Add to request list {{ icon('arrow-right', 'icon icon-sm') }}
+        </button>
+      </div>
+      {% else %}
+      <div class="pdp-soldout-box">
+        <p><strong>This piece is currently sold out.</strong><br>We can often source it again or find a very similar alternative for you.</p>
+        <a href="{{ url_for('custom_request', item=product.name) }}" class="btn btn-primary btn-block">Request a similar piece {{ icon('arrow-right', 'icon icon-sm') }}</a>
+      </div>
+      {% endif %}
+
+      <a href="{{ product_wa_url }}" target="_blank" rel="noopener" class="btn btn-whatsapp-outline btn-block pdp-wa-btn">
+        {{ icon('whatsapp', 'icon icon-sm') }} Ask about this item on WhatsApp
+      </a>
+
+      <ul class="pdp-perks">
+        <li>{{ icon('shield', 'icon icon-sm') }} <span><strong>Request, not a purchase.</strong> No payment is taken online.</span></li>
+        <li>{{ icon('whatsapp', 'icon icon-sm') }} <span>We confirm stock, sizing &amp; delivery fee with you on WhatsApp.</span></li>
+        <li>{{ icon('truck', 'icon icon-sm') }} <span>Dispatch riders in Accra &amp; courier delivery nationwide.</span></li>
+      </ul>
+
+      <div class="pdp-accordions">
+        <details class="accordion" open>
+          <summary>Description &amp; fit notes {{ icon('chevron-down', 'icon icon-sm') }}</summary>
+          <div class="accordion__body">
+            <p>{{ product.description }}</p>
+            {% if product.sizes %}
+            <p>Available sizes: {{ product.sizes|join(', ') }}. Unsure between two sizes? Message us on WhatsApp 
+              and we’ll advise on the best fit for you.</p>
+            {% else %}
+            <p>This item comes in one standard size. Tap the WhatsApp button above if you’d like exact dimensions before ordering.</p>
+            {% endif %}
+          </div>
+        </details>
+        <details class="accordion">
+          <summary>Delivery &amp; pickup {{ icon('chevron-down', 'icon icon-sm') }}</summary>
+          <div class="accordion__body">
+            <p>Accra deliveries go out via trusted dispatch riders (typical fee GH₵30–GH₵50 depending on your area). Outside Accra, we ship via courier or intercity parcel service.</p>
+            <p>Your exact delivery fee is confirmed on WhatsApp together with your order total you never pay before confirming.</p>
+          </div>
+        </details>
+        <details class="accordion">
+          <summary>Order requests &amp; confirmations {{ icon('chevron-down', 'icon icon-sm') }}</summary>
+          <div class="accordion__body">
+            <p>Adding to your request list or submitting a request sends us your wishlist it is <strong>not a 
+              confirmed purchase</strong>. Once we confirm availability on WhatsApp and you agree to the total, 
+              we’ll arrange payment and dispatch with you directly.</p>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <script type="application/json" id="product-detail-data">
+    {{ {
+      'id': product.id,
+      'name': product.name,
+      'price': product.price,
+      'image': product.image,
+      'url': url_for('product_detail', product_id=product.id),
+      'sizes': product.sizes,
+      'colours': product.colours,
+      'availability': product.availability
+    }|tojson }}
+  </script>
+
+  {% if related %}
+  <section class="section related-section">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Complete the look</p>
+        <h2 class="section-title">You may also like</h2>
+      </div>
+      <a href="{{ url_for('shop', category=product.category) }}" class="btn-link-arrow">More {{ product.category|lower }} {{ icon('arrow-right', 'icon icon-sm') }}</a>
+    </div>
+    <div class="product-grid">
+      {% for item in related %}
+        {{ product_card(item) }}
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+
+<!-- Size guide modal -->
+<div class="modal" id="size-guide-modal" role="dialog" aria-modal="true" aria-labelledby="size-guide-title" aria-hidden="true" hidden>
+  <div class="modal__backdrop" data-close-modal></div>
+  <div class="modal__panel" tabindex="-1">
+    <div class="modal__header">
+      <h2 id="size-guide-title">Size guide</h2>
+      <button type="button" class="icon-btn" data-close-modal aria-label="Close size guide">{{ icon('close') }}</button>
+    </div>
+    <div class="modal__body">
+      <p class="modal__intro">Use this as a general guide. Sizes can vary slightly between suppliers
+         message us on WhatsApp with your usual UK size or measurements and we’ll happily advise.</p>
+      <table class="size-table">
+        <thead><tr><th>Label</th><th>UK</th><th>Bust (in)</th><th>Waist (in)</th><th>Hip (in)</th></tr></thead>
+        <tbody>
+          <tr><td>XS</td><td>6</td><td>31–32</td><td>24–25</td><td>33–34</td></tr>
+          <tr><td>S</td><td>8–10</td><td>33–34</td><td>26–27</td><td>35–36</td></tr>
+          <tr><td>M</td><td>10–12</td><td>35–36</td><td>28–29</td><td>37–38</td></tr>
+          <tr><td>L</td><td>12–14</td><td>37–38</td><td>30–32</td><td>39–41</td></tr>
+          <tr><td>XL</td><td>14–16</td><td>39–41</td><td>33–34</td><td>42–43</td></tr>
+        </tbody>
+      </table>
+      <h3 class="size-table-subtitle">Shoe conversions</h3>
+      <table class="size-table">
+        <thead><tr><th>EU</th><th>36</th><th>37</th><th>38</th><th>39</th><th>40</th><th>41</th><th>42</th></tr></thead>
+        <tbody><tr><th>UK</th><td>3</td><td>4</td><td>5</td><td>6</td><td>6.5</td><td>7.5</td><td>8</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

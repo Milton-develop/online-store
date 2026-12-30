@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import icon, status_pill %}
+
+{% block title %}Track Your Request{% endblock %}
+{% block body_page %}track{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="container container--narrow">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="{{ url_for('index') }}">Home</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Track your request</span>
+    </nav>
+    <h1 class="page-title">Track your order request</h1>
+    <p class="page-subtitle">Enter the reference number you received when you submitted your request (for example, AMR-7K2M9P).</p>
+
+    <form method="get" action="{{ url_for('track') }}" class="track-search-form">
+      <div class="track-search-form__row">
+        <label for="ref-input" class="sr-only">Order request reference</label>
+        <input type="text" id="ref-input" name="ref" value="{{ ref }}" required maxlength="20" placeholder="e.g. AMR-7K2M9P" class="ref-input" autocapitalize="characters">
+        <button type="submit" class="btn btn-primary btn-lg">Check status</button>
+      </div>
+      {% if sample_ref and not searched %}
+      <p class="track-demo-hint">Exploring the prototype? Try a sample reference:
+        <a href="{{ url_for('track', ref=sample_ref) }}" class="text-link"><code>{{ sample_ref }}</code></a>
+      </p>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<div class="container container--narrow track-result-wrap">
+  {% if not_found %}
+  <div class="form-errors" role="alert">
+    <div class="form-errors__head">{{ icon('alert', 'icon icon-sm') }} <strong>We couldn’t find “{{ ref }}”</strong></div>
+    <p>Please double-check your reference code it starts with AMR- followed by 6 letters and numbers. 
+      You can also message us directly and we’ll look it up for you.</p>
+  </div>
+  <div class="center-actions">
+    <a href="{{ seller_wa_url }}" target="_blank" rel="noopener" class="btn btn-whatsapp">{{ icon('whatsapp', 'icon icon-sm') }} 
+      Ask on WhatsApp</a>
+  </div>
+  {% endif %}
+
+  {% if order %}
+  <div class="track-card">
+    <div class="track-card__head">
+      <div>
+        <p class="eyebrow">Reference</p>
+        <h2 class="track-ref">{{ order.reference }}</h2>
+        <p class="muted-sm">Placed {{ order.created_at|format_dt(True) }} · {{ order.customer_name }}</p>
+      </div>
+      {{ status_pill(order.status) }}
+    </div>
+
+    {% if order.status == 'Cancelled' %}
+    <div class="notice-box notice-box--danger">This order request was cancelled. If this was a mistake or you’d like to 
+      place it again, please reach out to us on WhatsApp.</div>
+    {% else %}
+    {% set current_idx = timeline_steps.index(order.status) if order.status in timeline_steps else 0 %}
+    <ol class="status-timeline" aria-label="Order progress">
+      {% for step in timeline_steps %}
+      <li class="status-timeline__step {{ 'is-done' if loop.index0 <= current_idx else '' }} {{ 'is-current' if loop.index0 == current_idx else '' }}">
+        <span class="status-timeline__dot">{% if loop.index0 < current_idx %}{{ icon('check', 'icon icon-xs') }}{% else %}<span></span>{% endif %}</span>
+        <span class="status-timeline__label">{{ step }}</span>
+      </li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+
+    {% set status_messages = {
+      'New': 'We’ve received your order request! We’ll review your selected pieces and message you on WhatsApp shortly.',
+      'Reviewed': 'We’ve reviewed your request and are confirming final availability and any size or colour details with you on WhatsApp.',
+      'Quoted': 'Your quote is ready! Check your WhatsApp messages for your full total including delivery reply to us there to confirm.',
+      'Accepted': 'Thank you for confirming! We’re preparing your order details and will update you as soon as it moves to sourcing.',
+      'Ordered': 'Great news your pieces have been ordered and we’re tracking them for you. We’ll reach out as soon as they arrive.',
+      'Completed': 'Your order is complete. Thank you so much for shopping with AMARA Studio we can’t wait to style you again!',
+      'Cancelled': 'If you have any questions about this cancellation, please send us a message on WhatsApp.'
+    } %}
+    <div class="status-message-box">
+      <strong>Current status: {{ order.status }}</strong>
+      <p>{{ status_messages[order.status] }}</p>
+    </div>
+
+    <div class="track-items">
+      <h3 class="track-section-title">Items in this request</h3>
+      <ul class="order-item-list">
+        {% for item in order['items'] %}
+        <li class="order-item-row">
+          <img src="{{ item.image or '/static/images/placeholder.svg' }}" alt="{{ item.product_name }}" width="64" height="80">
+          <div class="order-item-row__info">
+            <strong>{{ item.product_name }}</strong>
+            {% if item.size or item.colour %}<span class="order-item-meta">{{ [item.size, item.colour]|select|join(' · ') }}</span>{% endif %}
+            <span class="order-item-meta">{{ item.quantity }} × {{ item.unit_price|ghs }}</span>
+          </div>
+          <span class="order-item-line-total">{{ (item.quantity * item.unit_price)|ghs }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      <dl class="summary-totals">
+        <div><dt>Items total</dt><dd>{{ order.subtotal|ghs }}</dd></div>
+        <div><dt>Delivery fee</dt><dd>{% if order.delivery_fee %}{{ order.delivery_fee|ghs }}{% else %}Confirmed on WhatsApp{% endif %}</dd></div>
+        <div class="summary-totals__grand">
+          <dt>Total</dt>
+          <dd>{{ (order.grand_total if order.delivery_fee else order.subtotal)|ghs }}</dd>
+        </div>
+      </dl>
+      <div class="delivery-detail-box">
+        <p><strong>Delivery location:</strong> {{ order.delivery_location }}</p>
+        {% if order.notes %}<p class="mt-sm"><strong>Instructions:</strong> {{ order.notes }}</p>{% endif %}
+      </div>
+    </div>
+
+    <div class="track-card__actions">
+      <a href="{{ track_wa_url }}" target="_blank" rel="noopener" class="btn btn-whatsapp">{{ icon('whatsapp', 'icon icon-sm') }} Message us about {{ order.reference }}</a>
+      <a href="{{ url_for('shop') }}" class="btn btn-outline">Continue shopping</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

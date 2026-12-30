@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import icon %}
+
+{% block title %}Request a Custom Product{% endblock %}
+{% block meta_description %}Request a SHEIN product not currently stocked by AMARA Studio. 
+Send a link or screenshot, your size, colour and quantity, and get a personal quote on WhatsApp.{% endblock %}
+{% block body_page %}custom-request{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="{{ url_for('index') }}">Home</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Custom product request</span>
+    </nav>
+    <div class="custom-page-head">
+      <div>
+        <p class="eyebrow">Custom sourcing service</p>
+        <h1 class="page-title">Request a piece we don’t have in stock</h1>
+        <p class="page-subtitle">Saw a beautiful piece on SHEIN that isn’t in our advertised collection? 
+          Send us the link or a screenshot and we’ll source it for you.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container custom-request-wrap">
+  {% if errors %}
+  <div class="form-errors" role="alert" tabindex="-1" id="form-error-summary">
+    <div class="form-errors__head">{{ icon('alert', 'icon icon-sm') }} <strong>Please check the following details:</strong></div>
+    <ul>
+      {% for err in errors %}<li>{{ err }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <div class="custom-request-grid">
+    <form method="post" action="{{ url_for('custom_request') }}" enctype="multipart/form-data" class="custom-request-form" id="custom-request-form">
+      <div class="form-card">
+        <div class="form-card__head">
+          <span class="step-tag">Item details</span>
+          <h2>What are you looking for?</h2>
+          <p>Please provide at least a product link <strong>or</strong> a screenshot so we can identify the exact item.</p>
+        </div>
+
+        <div class="field">
+          <label for="product_url">Product link <span class="optional-tag">(or upload a screenshot below)</span></label>
+          <div class="input-with-icon">
+            <span class="input-with-icon__icon">{{ icon('link', 'icon icon-sm') }}</span>
+            <input type="text" id="product_url" name="product_url" inputmode="url" maxlength="600" placeholder="Paste the link from SHEIN — e.g. https://www.shein.com/…" value="{{ form_data.product_url }}">
+          </div>
+          <p class="field-hint">Tip: on SHEIN, tap Share → Copy Link and paste it here. We don’t scrape links automatically
+             we check them personally.</p>
+        </div>
+
+        <div class="field">
+          <label for="screenshot">Product screenshot or photo</label>
+          <label class="upload-dropzone" for="screenshot" id="screenshot-dropzone">
+            <input type="file" id="screenshot" name="screenshot" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only-file">
+            <span class="upload-dropzone__icon" id="screenshot-placeholder-icon">{{ icon('upload') }}</span>
+            <img id="screenshot-preview-img" class="upload-dropzone__preview" alt="Screenshot preview" hidden>
+            <span class="upload-dropzone__title" id="screenshot-file-label">Tap to upload a screenshot</span>
+            <span class="upload-dropzone__sub">JPG, PNG or WEBP · Max 8MB</span>
+          </label>
+        </div>
+
+        <div class="form-row-3">
+          <div class="field">
+            <label for="size">Desired size</label>
+            <input type="text" id="size" name="size" maxlength="60" placeholder="e.g. M / UK 10" value="{{ form_data.size }}">
+          </div>
+          <div class="field">
+            <label for="colour">Desired colour</label>
+            <input type="text" id="colour" name="colour" maxlength="60" placeholder="e.g. Black" value="{{ form_data.colour }}">
+          </div>
+          <div class="field">
+            <label for="quantity">Quantity <span class="req-star" aria-hidden="true">*</span></label>
+            <input type="number" id="quantity" name="quantity" min="1" max="20" required value="{{ form_data.quantity }}">
+          </div>
+        </div>
+        <p class="field-hint mb-md">Leave size blank for items without sizing such as bags or jewellery.</p>
+
+        <div class="field">
+          <label for="notes">Additional instructions <span class="optional-tag">(optional)</span></label>
+          <textarea id="notes" name="notes" rows="4" maxlength="1500" placeholder="Budget range, heel height, when you need it by, preferred fabric…">{{ form_data.notes }}</textarea>
+        </div>
+      </div>
+
+      <div class="form-card">
+        <div class="form-card__head">
+          <span class="step-tag">Your details</span>
+          <h2>How should we contact you?</h2>
+          <p>We’ll send your sourcing quote and availability update directly to your WhatsApp.</p>
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="customer_name">Full name <span class="req-star" aria-hidden="true">*</span></label>
+            <input type="text" id="customer_name" name="customer_name" required minlength="2" maxlength="100" autocomplete="name" placeholder="Your full name" value="{{ form_data.customer_name }}">
+          </div>
+          <div class="field">
+            <label for="customer_phone">WhatsApp / phone number <span class="req-star" aria-hidden="true">*</span></label>
+            <input type="tel" id="customer_phone" name="customer_phone" required pattern="[+0-9 ]{9,20}" maxlength="20" autocomplete="tel" placeholder="e.g. 055 123 4567" value="{{ form_data.customer_phone }}">
+          </div>
+        </div>
+
+        <div class="request-disclaimer">
+          {{ icon('shield', 'icon icon-sm') }}
+          <div>
+            <strong>Free sourcing enquiry no payment now.</strong>
+            <p>Submitting a custom request simply asks us to find and price the item for you. 
+              Nothing is purchased until you review and accept our quote on WhatsApp.</p>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg btn-block" id="submit-custom-btn">
+          Send custom request {{ icon('arrow-right', 'icon icon-sm') }}
+        </button>
+      </div>
+    </form>
+
+    <aside class="custom-side-info">
+      <div class="side-info-card">
+        <h2 class="side-info-card__title">How custom sourcing works</h2>
+        <ol class="side-steps">
+          <li><strong>Send link or screenshot</strong><span>Include the size, colour and quantity you’d like.</span></li>
+          <li><strong>We check &amp; price it</strong><span>Within 24–48 hours we confirm sourcing cost, 
+            shipping and estimated arrival time.</span></li>
+          <li><strong>You approve on WhatsApp</strong><span>If you’re happy with the quote, we confirm payment 
+            details with you directly and place the order.</span></li>
+        </ol>
+      </div>
+      <div class="side-info-card side-info-card--muted">
+        <h3 class="side-info-card__small-title">Good to know</h3>
+        <ul class="side-bullets">
+          <li>Custom orders take longer than ready-to-ship stock we’ll give you an honest timeline upfront.</li>
+          <li>Not sure about a size? Ask us for measurements before you commit.</li>
+          <li>AMARA Studio is an independent reseller and is not affiliated with SHEIN.</li>
+        </ul>
+        <a href="{{ seller_wa_url }}" target="_blank" rel="noopener" class="btn btn-whatsapp-outline btn-sm btn-block">{{ icon('whatsapp', 'icon icon-sm') }} Ask a question first</a>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

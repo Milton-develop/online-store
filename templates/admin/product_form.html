@@ -1,0 +1,213 @@
+{% extends 'admin/base_admin.html' %}
+{% from 'macros.html' import icon %}
+
+{% set is_edit = product is not none %}
+{% block admin_page_title %}{{ 'Edit product' if is_edit else 'Add a new product' }}{% endblock %}
+{% block admin_title %}{{ 'Edit product' if is_edit else 'Add a new product' }}{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('admin_products') }}" class="btn btn-outline btn-sm">Back to products</a>
+{% endblock %}
+
+{% block admin_content %}
+<div class="form-page-breadcrumb">
+  <a href="{{ url_for('admin_products') }}" class="text-link text-link--sm">{{ icon('arrow-left', 'icon icon-xs') }} Back to all products</a>
+  {% if is_edit %}
+  <a href="{{ url_for('product_detail', product_id=product.id) }}" target="_blank" rel="noopener" class="text-link text-link--sm">View on storefront {{ icon('arrow-up-right', 'icon icon-xs') }}</a>
+  {% endif %}
+</div>
+
+{% if errors %}
+<div class="form-errors" role="alert" tabindex="-1" id="form-error-summary">
+  <div class="form-errors__head">{{ icon('alert', 'icon icon-sm') }} <strong>Please fix the following before saving:</strong></div>
+  <ul>
+    {% for err in errors %}<li>{{ err }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<form method="post" enctype="multipart/form-data" id="product-form" class="admin-form-layout">
+  <input type="hidden" name="existing_images" id="existing-images-input" value="{{ existing_images|tojson|e }}">
+  <input type="hidden" name="image_order" id="image-order-input" value="">
+  <div id="image-url-hidden-container" hidden></div>
+
+  <div class="admin-form-main">
+    <section class="admin-card form-section-card">
+      <div class="admin-card__head">
+        <h2 class="admin-card__title">Product details</h2>
+      </div>
+      <div class="admin-card__body">
+        <div class="field">
+          <label for="name">Product name <span class="req-star" aria-hidden="true">*</span></label>
+          <input type="text" id="name" name="name" required minlength="3" maxlength="120" placeholder="e.g. Black Satin Slip Midi Dress" value="{{ form_data.name }}">
+        </div>
+
+        <div class="form-row-2">
+          <div class="field">
+            <label for="category">Category <span class="req-star" aria-hidden="true">*</span></label>
+            <select id="category" name="category" required>
+              <option value="" {% if not form_data.category %}disabled{% endif %}>Choose a category…</option>
+              {% for cat in categories %}
+              <option value="{{ cat }}" {% if form_data.category == cat %}selected{% endif %}>{{ cat }}</option>
+              {% endfor %}
+            </select>
+            <p class="field-hint">Used for category buttons and filters on your shop.</p>
+          </div>
+          <div class="field">
+            <label for="price">Price in Ghana cedis (GH₵) <span class="req-star" aria-hidden="true">*</span></label>
+            <div class="price-input-wrap">
+              <span class="price-input-prefix">GH₵</span>
+              <input type="number" id="price" name="price" step="0.01" min="1" max="100000" required placeholder="e.g. 235" value="{{ form_data.price }}">
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="description">Description <span class="req-star" aria-hidden="true">*</span></label>
+          <textarea id="description" name="description" rows="5" required minlength="5" maxlength="3000" placeholder="Describe the fabric, fit, length and occasions it suits. Be honest and helpful — customers love clear details.">{{ form_data.description }}</textarea>
+        </div>
+      </div>
+    </section>
+
+    <section class="admin-card form-section-card">
+      <div class="admin-card__head">
+        <div>
+          <h2 class="admin-card__title">Product photos</h2>
+          <p class="admin-card__sub">The first photo is your main photo shown on shop cards.</p>
+        </div>
+      </div>
+      <div class="admin-card__body">
+        {% if had_uploads %}
+        <div class="notice-box notice-box--warning mb-md">Please re-select any new photos you chose earlier
+           browsers don’t keep file selections after a form error.</div>
+        {% endif %}
+
+        <div id="image-preview-grid" class="admin-image-grid" aria-live="polite">
+          <!-- Rendered by admin.js; noscript shows static list -->
+        </div>
+        <noscript>
+          {% for img in existing_images %}
+          <img src="{{ img }}" alt="Product image" style="width:90px;height:112px;object-fit:cover;margin:4px;">
+          {% endfor %}
+        </noscript>
+
+        <label class="upload-dropzone upload-dropzone--compact" for="product-images-input">
+          <input type="file" id="product-images-input" name="images" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="sr-only-file">
+          {{ icon('upload', 'upload-icon') }}
+          <span class="upload-dropzone__title">Choose photos to upload</span>
+          <span class="upload-dropzone__sub">JPG, PNG, WEBP or GIF · Up to 8MB each · Max 8 photos</span>
+        </label>
+
+        <div class="image-url-add-row">
+          <label for="image-url-input" class="sr-only">Add image by link</label>
+          <input type="url" id="image-url-input" placeholder="Or paste an image link (https://…)">
+          <button type="button" class="btn btn-outline btn-sm" id="add-image-url-btn">Add link</button>
+        </div>
+        <p class="field-error" id="image-form-error" hidden></p>
+      </div>
+    </section>
+  </div>
+
+  <aside class="admin-form-side">
+    <section class="admin-card form-section-card">
+      <div class="admin-card__head">
+        <h2 class="admin-card__title">Availability</h2>
+      </div>
+      <div class="admin-card__body">
+        <div class="radio-stack" role="radiogroup" aria-label="Product availability">
+          {% for key, label in availability_options.items() %}
+          <label class="radio-card">
+            <input type="radio" name="availability" value="{{ key }}" {% if form_data.availability == key %}checked{% endif %}>
+            <span class="radio-card__text">
+              <strong>{{ label }}</strong>
+              <small>
+                {% if key == 'in_stock' %}Available to add to request list
+                {% elif key == 'low_stock' %}Shows “almost gone” on the product
+                {% else %}Customers see “Sold out” and can request a similar item{% endif %}
+              </small>
+            </span>
+          </label>
+          {% endfor %}
+        </div>
+
+        <div class="checkbox-stack">
+          <label class="checkbox-card">
+            <input type="checkbox" name="featured" value="1" {% if form_data.featured %}checked{% endif %}>
+            <span><strong>Featured on homepage</strong><small>Appears in “The featured edit” section</small></span>
+          </label>
+          <label class="checkbox-card">
+            <input type="checkbox" name="is_new" value="1" {% if form_data.is_new %}checked{% endif %}>
+            <span><strong>New arrival badge</strong><small>Shows a “New in” tag on product cards</small></span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="admin-card form-section-card">
+      <div class="admin-card__head">
+        <h2 class="admin-card__title">Sizes &amp; colours</h2>
+      </div>
+      <div class="admin-card__body">
+        <div class="field">
+          <label for="sizes">Available sizes</label>
+          <input type="text" id="sizes" name="sizes" placeholder="e.g. XS, S, M, L" value="{{ form_data.sizes }}">
+          <p class="field-hint">Separate with commas. Leave blank for items without sizes (bags, jewellery).</p>
+        </div>
+        <div class="field">
+          <label for="colours">Available colours</label>
+          <input type="text" id="colours" name="colours" placeholder="e.g. Black, Ivory, Gold" value="{{ form_data.colours }}">
+          <p class="field-hint">Separate with commas. Leave blank if colour choices don’t apply.</p>
+          <div id="colour-preview-dots" class="swatch-dots swatch-dots--preview" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="admin-card save-card">
+      <div class="save-card__inner">
+        <button type="submit" class="btn btn-primary btn-lg btn-block">{{ 'Save changes' if is_edit else 'Add product to shop' }}</button>
+        <a href="{{ url_for('admin_products') }}" class="btn btn-text btn-block">Cancel</a>
+      </div>
+      {% if is_edit %}
+      <div class="save-card__danger">
+        <button type="button" class="text-link text-link--danger" data-delete-product data-action="{{ url_for('admin_product_delete', product_id=product.id) }}" data-name="{{ product.name }}">
+          Delete this product
+        </button>
+      </div>
+      {% endif %}
+    </section>
+  </aside>
+</form>
+
+<script type="application/json" id="initial-product-images">{{ existing_images|tojson }}</script>
+<script>
+  window.AMARA_COLOUR_HEX = {{ {
+    'black': '#1d1b1a', 'ivory': '#f3eee3', 'white': '#ffffff', 'cream': '#f4efe4',
+    'beige': '#dccbb5', 'sand': '#d9c2a0', 'camel': '#b88955', 'tan': '#bf8d5c',
+    'brown': '#6d4b36', 'chocolate': '#4b3223', 'mocha': '#8b6b54', 'taupe': '#9d8e80',
+    'stone': '#c7bdb1', 'gold': '#c9a24c', 'silver': '#c3c4c8', 'pink': '#e6a5b4',
+    'blush pink': '#e9b6bf', 'terracotta': '#b85e3c', 'rust': '#a84d2f', 'red': '#b4342b',
+    'olive': '#6c7151', 'sage': '#a6b29b', 'green': '#4d6d51', 'navy': '#24324c',
+    'blue': '#4a6fa5', 'grey': '#9a9a9a', 'chestnut': '#7b4a30', 'multi': '#c9826b'
+  }|tojson }};
+</script>
+{% endblock %}
+
+{% block admin_modals %}
+<div class="modal" id="delete-product-modal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title" aria-hidden="true" hidden>
+  <div class="modal__backdrop" data-close-modal></div>
+  <div class="modal__panel modal__panel--sm" tabindex="-1">
+    <div class="modal__header">
+      <h2 id="delete-modal-title">Delete this product?</h2>
+      <button type="button" class="icon-btn" data-close-modal aria-label="Close dialog">{{ icon('close') }}</button>
+    </div>
+    <div class="modal__body">
+      <p class="modal__intro">You are about to remove <strong id="delete-product-name">this product</strong> from your storefront.</p>
+      <p class="modal__subnote">Customers will no longer see it in the shop. Past order requests that included it will keep their records.</p>
+      <form method="post" action="" id="delete-product-form" class="modal__actions">
+        <button type="button" class="btn btn-outline" data-close-modal>Cancel</button>
+        <button type="submit" class="btn btn-danger">Yes, delete product</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,217 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import icon, product_card %}
+
+{% block title %}Curated Fashion in Accra{% endblock %}
+
+{% block content %}
+{% set cat_images = {
+  'Dresses': 'images/editorial/cat-dresses.jpg',
+  'Tops & Sets': 'images/editorial/cat-sets.jpg',
+  'Bags': 'images/editorial/cat-bags.jpg',
+  'Shoes': 'images/editorial/cat-shoes.jpg',
+  'Accessories': 'images/editorial/cat-accessories.jpg'
+} %}
+
+<section class="hero">
+  <div class="container hero__grid">
+    <div class="hero__content">
+      <p class="eyebrow">Curated in Accra · Independent boutique</p>
+      <h1 class="hero__title">Style that feels <em>personally chosen.</em></h1>
+      <p class="hero__lede">A considered edit of dresses, matching sets, handbags and finishing touches
+         hand-picked for quality, fit and everyday elegance, and delivered across Ghana.</p>
+      <div class="hero__actions">
+        <a href="{{ url_for('shop') }}" class="btn btn-primary btn-lg">Shop the collection {{ icon('arrow-right', 'icon icon-sm') }}</a>
+        <a href="{{ url_for('shop', sort='newest') }}" class="btn-link-arrow">New arrivals</a>
+      </div>
+      <ul class="hero__assurances" aria-label="Shopping assurances">
+        <li>{{ icon('check', 'icon icon-xs') }} No payment taken online</li>
+        <li>{{ icon('whatsapp', 'icon icon-xs') }} Confirmed on WhatsApp</li>
+        <li>{{ icon('truck', 'icon icon-xs') }} Nationwide delivery</li>
+      </ul>
+    </div>
+
+    <div class="hero__visual">
+      <div class="hero__main-img-wrap">
+        <img src="{{ url_for('static', filename='images/editorial/hero-main.jpg') }}" alt="Editorial portrait of a woman in a clean white top and sunglasses" class="hero__main-img" width="1100" height="1375" fetchpriority="high">
+      </div>
+      <a href="{{ url_for('shop', category='Tops & Sets') }}" class="hero__float-card">
+        <img src="{{ url_for('static', filename='images/editorial/hero-secondary.jpg') }}" alt="Neutral tailored outfit" width="300" height="360">
+        <div class="hero__float-meta">
+          <span class="hero__float-eyebrow">The Neutral Edit</span>
+          <span class="hero__float-link">Explore sets {{ icon('arrow-right', 'icon icon-xs') }}</span>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="assurance-strip" aria-label="Our service promises">
+  <div class="container assurance-strip__grid">
+    <div class="assurance-item">
+      <span class="assurance-item__icon">{{ icon('truck') }}</span>
+      <div>
+        <h2 class="assurance-item__title">Delivery across Ghana</h2>
+        <p class="assurance-item__text">Dispatch riders in Accra &amp; trusted couriers nationwide.</p>
+      </div>
+    </div>
+    <div class="assurance-item">
+      <span class="assurance-item__icon">{{ icon('whatsapp') }}</span>
+      <div>
+        <h2 class="assurance-item__title">Personal WhatsApp confirmation</h2>
+        <p class="assurance-item__text">We verify stock, sizing and delivery before you pay a cedi.</p>
+      </div>
+    </div>
+    <div class="assurance-item">
+      <span class="assurance-item__icon">{{ icon('sparkle') }}</span>
+      <div>
+        <h2 class="assurance-item__title">Custom sourcing on request</h2>
+        <p class="assurance-item__text">Send a link or screenshot of any item you have in mind.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Curated categories</p>
+        <h2 class="section-title">Find your signature look</h2>
+      </div>
+      <a href="{{ url_for('shop') }}" class="btn-link-arrow">Browse all pieces {{ icon('arrow-right', 'icon icon-sm') }}</a>
+    </div>
+    <div class="category-grid">
+      {% for cat in category_cards %}
+      <a href="{{ url_for('shop', category=cat.name) }}" class="category-card">
+        <div class="category-card__media">
+          <img src="{{ url_for('static', filename=cat_images.get(cat.name, 'images/editorial/atelier-rack.jpg')) }}" alt="{{ cat.name }} collection" loading="lazy" width="800" height="1000">
+        </div>
+        <div class="category-card__meta">
+          <div>
+            <h3 class="category-card__title">{{ cat.name }}</h3>
+            <p class="category-card__count">{{ cat.count }} {{ 'piece' if cat.count == 1 else 'pieces' }}</p>
+          </div>
+          <span class="category-card__arrow">{{ icon('arrow-up-right', 'icon icon-sm') }}</span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section--tight-top">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Hand-picked favourites</p>
+        <h2 class="section-title">The featured edit</h2>
+      </div>
+      <a href="{{ url_for('shop') }}" class="btn-link-arrow">Shop everything {{ icon('arrow-right', 'icon icon-sm') }}</a>
+    </div>
+    <div class="product-grid">
+      {% for product in featured %}
+        {{ product_card(product, eager=(loop.index <= 2)) }}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="how-band" id="how-it-works">
+  <div class="container">
+    <div class="how-band__head">
+      <p class="eyebrow">How ordering works</p>
+      <h2 class="section-title">An order request, made simple.</h2>
+      <p class="section-lede">Shopping with us works just like our social media chats
+         only tidier. You choose what you love, we confirm everything personally.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <span class="step-card__num">01</span>
+        <h3 class="step-card__title">Build your request list</h3>
+        <p class="step-card__text">Browse the shop, pick your size, colour and quantity, and add items to your request list
+           like a virtual shopping bag.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-card__num">02</span>
+        <h3 class="step-card__title">Submit your details</h3>
+        <p class="step-card__text">Send your request with your name, WhatsApp number and delivery location. 
+          You get a unique reference number straight away.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-card__num">03</span>
+        <h3 class="step-card__title">Confirm &amp; pay on WhatsApp</h3>
+        <p class="step-card__text">We message you on WhatsApp to confirm stock, delivery fees and payment. 
+          Only then is your purchase confirmed never online here.</p>
+      </div>
+    </div>
+    <div class="how-band__cta">
+      <a href="{{ seller_wa_url }}" target="_blank" rel="noopener" class="btn btn-outline">Have a question? Chat on WhatsApp {{ icon('arrow-up-right', 'icon icon-sm') }}</a>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Fresh off the sourcing rack</p>
+        <h2 class="section-title">New arrivals</h2>
+      </div>
+      <a href="{{ url_for('shop', sort='newest') }}" class="btn-link-arrow">See all new arrivals {{ icon('arrow-right', 'icon icon-sm') }}</a>
+    </div>
+    <div class="product-grid">
+      {% for product in new_arrivals %}
+        {{ product_card(product) }}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="sourcing-section">
+  <div class="container">
+    <div class="sourcing-band">
+      <div class="sourcing-band__media">
+        <img src="{{ url_for('static', filename='images/editorial/custom-sourcing.jpg') }}" alt="Woman holding shopping bags against a neutral wall" loading="lazy" width="1100" height="1200">
+      </div>
+      <div class="sourcing-band__content">
+        <p class="eyebrow">Custom product requests</p>
+        <h2 class="sourcing-band__title">Saved it on SHEIN?<br><em>We’ll source it for you.</em></h2>
+        <p class="sourcing-band__text">Spotted a dress, bag or pair of shoes that isn’t in our advertised collection? 
+          Send us the product link or a screenshot we’ll check availability, quote you a clear price in cedis, 
+          and handle the sourcing personally.</p>
+        <ul class="check-list">
+          <li>{{ icon('check', 'icon icon-sm') }} Paste a product link or upload a screenshot</li>
+          <li>{{ icon('check', 'icon icon-sm') }} Tell us your size, colour and quantity</li>
+          <li>{{ icon('check', 'icon icon-sm') }} Receive your quote directly on WhatsApp</li>
+        </ul>
+        <div class="sourcing-band__actions">
+          <a href="{{ url_for('custom_request') }}" class="btn btn-primary">Request a custom item {{ icon('arrow-right', 'icon icon-sm') }}</a>
+          <span class="sourcing-band__note">Independent sourcing · Not affiliated with SHEIN</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container story-split">
+    <div class="story-split__media">
+      <img src="{{ url_for('static', filename='images/editorial/atelier-rack.jpg') }}" alt="Neutral toned garments arranged on a boutique clothing rack" loading="lazy" width="1100" height="1200">
+    </div>
+    <div class="story-split__content">
+      <p class="eyebrow">Why shop with AMARA</p>
+      <h2 class="section-title">A small boutique with personal attention.</h2>
+      <p class="story-split__text">We started AMARA Studio for women who love discovering great pieces
+         online without the guesswork. Instead of scrolling through endless feeds and chat threads, 
+         everything we currently stock lives in one calm, organised place.</p>
+      <p class="story-split__text">Every order request is reviewed by a real person in Accra so you 
+        get honest sizing advice, clear pricing in Ghana cedis, and updates right where you already chat with us.</p>
+      <div class="story-points">
+        <div><strong>Quality-first curation</strong><span>Pieces chosen for fabric, finish and fit.</span></div>
+        <div><strong>Honest communication</strong><span>Real updates from submission to delivery.</span></div>
+      </div>
+      <a href="{{ url_for('shop') }}" class="btn btn-outline">Explore the shop {{ icon('arrow-right', 'icon icon-sm') }}</a>
+    </div>
+  </div>
+</section>
+{% endblock %}
